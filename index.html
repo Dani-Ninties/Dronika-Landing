@@ -1832,19 +1832,42 @@ details[open] > .ds-schalter{ border-bottom:1px solid var(--linie); }
 </footer>
 
 <script>
-/* Lupenansicht: mit Pfeiltasten durch die Pläne eines Projekts blättern, Esc schließt */
-document.addEventListener('keydown', function (e) {
-    var offen = location.hash.match(/^#plan-(\d+)-\d+$/);
-    if (!offen) return;
-    if (e.key === 'Escape') { e.preventDefault(); location.replace('#referenzen'); return; }
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    var plaene = Array.prototype.slice.call(document.querySelectorAll('[id^="plan-' + offen[1] + '-"]'));
-    var i = plaene.findIndex(function (el) { return '#' + el.id === location.hash; });
-    if (i < 0 || plaene.length < 2) return;
-    e.preventDefault();
-    var n = (i + (e.key === 'ArrowRight' ? 1 : -1) + plaene.length) % plaene.length;
-    location.replace('#' + plaene[n].id);
-});
+/* Lupenansicht: Pfeiltasten blättern durch die Pläne eines Projekts, Esc/×/Klick daneben schließen.
+   Beim Schließen bleibt die Seite an der Stelle, an der das Bild geöffnet wurde (kein Sprung nach oben). */
+(function () {
+    var gemerkt = null;
+    function offen() { return location.hash.match(/^#plan-(\d+)-\d+$/); }
+    function hinScrollen(y) { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+    function schliessen() {
+        var y = gemerkt !== null ? gemerkt : window.scrollY;
+        gemerkt = null;
+        location.replace('#_');
+        history.replaceState(null, '', location.pathname + location.search);
+        hinScrollen(y);
+    }
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a');
+        if (!a) return;
+        if (a.classList.contains('plan-lupe') && !offen()) gemerkt = window.scrollY;
+        if (a.classList.contains('lupe-zu') || a.classList.contains('lupe-hg')) { e.preventDefault(); schliessen(); }
+    });
+    window.addEventListener('hashchange', function () {
+        if (offen() && gemerkt !== null) hinScrollen(gemerkt);
+    });
+    document.addEventListener('keydown', function (e) {
+        var o = offen();
+        if (!o) return;
+        if (e.key === 'Escape') { e.preventDefault(); schliessen(); return; }
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        var plaene = Array.prototype.slice.call(document.querySelectorAll('[id^="plan-' + o[1] + '-"]'));
+        var i = plaene.findIndex(function (el) { return '#' + el.id === location.hash; });
+        if (i < 0 || plaene.length < 2) return;
+        e.preventDefault();
+        if (gemerkt === null) gemerkt = window.scrollY;
+        var n = (i + (e.key === 'ArrowRight' ? 1 : -1) + plaene.length) % plaene.length;
+        location.replace('#' + plaene[n].id);
+    });
+})();
 </script>
 </body>
 </html>
