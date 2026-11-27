@@ -1832,7 +1832,7 @@ details[open] > .ds-schalter{ border-bottom:1px solid var(--linie); }
 </footer>
 
 <script>
-/* Lupenansicht: Pfeiltasten blättern durch die Pläne eines Projekts, Esc/×/Klick daneben schließen.
+/* Lupenansicht: Pfeiltasten bzw. Wischen (Handy) blättern durch die Pläne eines Projekts, Esc/×/Klick daneben schließen.
    Beim Schließen bleibt die Seite an der Stelle, an der das Bild geöffnet wurde (kein Sprung nach oben). */
 (function () {
     var gemerkt = null;
@@ -1859,13 +1859,31 @@ details[open] > .ds-schalter{ border-bottom:1px solid var(--linie); }
         if (!o) return;
         if (e.key === 'Escape') { e.preventDefault(); schliessen(); return; }
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        blaettern(e.key === 'ArrowRight' ? 1 : -1);
+    });
+    function blaettern(richtung) {
+        var o = offen();
+        if (!o) return;
         var plaene = Array.prototype.slice.call(document.querySelectorAll('[id^="plan-' + o[1] + '-"]'));
         var i = plaene.findIndex(function (el) { return '#' + el.id === location.hash; });
         if (i < 0 || plaene.length < 2) return;
-        e.preventDefault();
         if (gemerkt === null) gemerkt = window.scrollY;
-        var n = (i + (e.key === 'ArrowRight' ? 1 : -1) + plaene.length) % plaene.length;
+        var n = (i + richtung + plaene.length) % plaene.length;
         location.replace('#' + plaene[n].id);
+    }
+    /* Handy: waagerecht wischen blättert (nach links wischen = nächstes Bild) */
+    var start = null;
+    document.addEventListener('touchstart', function (e) {
+        start = (offen() && e.touches.length === 1) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+        if (!start || !offen()) { start = null; return; }
+        var dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+        start = null;
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (e.cancelable) e.preventDefault();
+        blaettern(dx < 0 ? 1 : -1);
     });
 })();
 </script>
