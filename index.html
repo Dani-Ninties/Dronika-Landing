@@ -1831,5 +1831,20 @@ details[open] > .ds-schalter{ border-bottom:1px solid var(--linie); }
     </div>
 </footer>
 
+<script>
+/* Lupenansicht: mit Pfeiltasten durch die Pläne eines Projekts blättern, Esc schließt */
+document.addEventListener('keydown', function (e) {
+    var offen = location.hash.match(/^#plan-(\d+)-\d+$/);
+    if (!offen) return;
+    if (e.key === 'Escape') { e.preventDefault(); location.replace('#referenzen'); return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    var plaene = Array.prototype.slice.call(document.querySelectorAll('[id^="plan-' + offen[1] + '-"]'));
+    var i = plaene.findIndex(function (el) { return '#' + el.id === location.hash; });
+    if (i < 0 || plaene.length < 2) return;
+    e.preventDefault();
+    var n = (i + (e.key === 'ArrowRight' ? 1 : -1) + plaene.length) % plaene.length;
+    location.replace('#' + plaene[n].id);
+});
+</script>
 </body>
 </html>
